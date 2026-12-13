@@ -162,13 +162,15 @@ cython_debug/
 .ruff_cache/
 *.zip
 
-# Local study notes and draft submissions
+# Private study notes and local submission tools
+/docs/local/
 /00-从这里开始.md
 /01-任务清单.md
 /报告草稿.md
 /实验记录.md
 
 # Two local BPE fixtures from the upstream version pinned in README
+/tests/fixtures/*.part
 /tests/fixtures/corpus.en
 /tests/fixtures/train-bpe-reference-merges.txt
 
