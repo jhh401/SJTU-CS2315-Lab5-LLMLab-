@@ -118,37 +118,37 @@
 
 ## 第 4 章　损失与优化
 
-- [ ] **19 · `cross_entropy`**　[第 29 页](cs336_assignment1_basics.pdf#page=29) · 1 分
+- [x] **19 · `cross_entropy`**　[第 29 页](cs336_assignment1_basics.pdf#page=29) · 1 分
 
   实现数值稳定的交叉熵损失。
 
   run_cross_entropy · test_cross_entropy
 
-- [ ] **20 · `learning_rate_tuning`**　[第 31 页](cs336_assignment1_basics.pdf#page=31) · 1 分
+- [x] **20 · `learning_rate_tuning`**　[第 31 页](cs336_assignment1_basics.pdf#page=31) · 1 分
 
   运行讲义 SGD 示例，另外比较 10、100、1000 三档学习率各 10 步。
 
   记录损失变化及收敛或发散情况。与第 30 题的整网训练区分。
 
-- [ ] **21 · `adamw`**　[第 32 页](cs336_assignment1_basics.pdf#page=32) · 2 分
+- [x] **21 · `adamw`**　[第 32 页](cs336_assignment1_basics.pdf#page=32) · 2 分
 
   按当前讲义版本实现 AdamW，核对优化器状态。
 
   get_adamw_cls · test_adamw
 
-- [ ] **22 · `adamw_accounting`**　[第 32–33 页](cs336_assignment1_basics.pdf#page=32) · 2 分
+- [x] **22 · `adamw_accounting`**　[第 32–33 页](cs336_assignment1_basics.pdf#page=32) · 2 分
 
   分解 FP32 训练的内存与计算成本。
 
   (a) 四类内存和总量，(b) XL 在 80 GB 下的 batch 上限，(c) 单步 FLOPs，(d) 按题设 H100 和 MFU 估时。
 
-- [ ] **23 · `learning_rate_schedule`**　[第 33–34 页](cs336_assignment1_basics.pdf#page=33) · 1 分
+- [x] **23 · `learning_rate_schedule`**　[第 33–34 页](cs336_assignment1_basics.pdf#page=33) · 1 分
 
   实现预热与余弦学习率调度，核对区间边界。
 
   run_get_lr_cosine_schedule · test_get_lr_cosine_schedule
 
-- [ ] **24 · `gradient_clipping`**　[第 34 页](cs336_assignment1_basics.pdf#page=34) · 1 分
+- [x] **24 · `gradient_clipping`**　[第 34 页](cs336_assignment1_basics.pdf#page=34) · 1 分
 
   实现全局梯度范数裁剪。
 
