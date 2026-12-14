@@ -6,11 +6,11 @@
 
 ## 进度与目录
 
-已搭好项目框架，Linux 环境可识别全部 48 项测试。核心算法和训练实验尚未完成，初始测试会在待实现的接口处抛出 `NotImplementedError`。
+已实现字节级 BPE 分词器和 Transformer 语言模型。两部分共运行 42 项官方测试，结果为 41 项通过、1 项预期失败但实际通过（`test_encode_memory_usage`）。优化器、训练流程和完整语料实验尚未完成。
 
 | 目录 | 内容 |
 | --- | --- |
-| [cs336_basics/](cs336_basics/) | 模型与分词器的实现目录，目前包含官方包入口和预分词示例 |
+| [cs336_basics/](cs336_basics/) | BPE 训练、分词器和 Transformer 语言模型 |
 | [tests/](tests/) | 官方测试、[适配器](tests/adapters.py)、测试样本和参考快照 |
 | [docs/](docs/) | 讲义、逐题要求与上游版本记录 |
 
@@ -27,10 +27,10 @@ git -c core.autocrlf=false restore --source=a158843b20107949f1a8d7df1b05cd33b916
 
 ```sh
 uv sync --frozen
-uv run --frozen pytest --collect-only -q
-uv run --frozen pytest tests/test_train_bpe.py -q
-uv run --frozen pytest -q
+uv run --frozen pytest -q tests/test_train_bpe.py tests/test_tokenizer.py tests/test_model.py tests/test_nn_utils.py::test_softmax_matches_pytorch
 ```
+
+以上命令只运行已实现模块的测试。使用 `uv run --frozen pytest -q` 可运行全部 48 项测试，尚未实现的接口会抛出 `NotImplementedError`。
 
 <details>
 <summary>正式训练数据 · TinyStories 和 OpenWebText</summary>
@@ -56,4 +56,11 @@ cd ..
 
 ## 来源与变更
 
-沿用 [Stanford 官方起始版本](https://github.com/stanford-cs336/assignment1-basics/tree/a158843b20107949f1a8d7df1b05cd33b9166712) 和 [MIT 许可证](LICENSE)。当前仅整理了仓库结构、文档和忽略规则，官方实现示例与测试脚本保持原样。课程要求见[讲义第 1–2 页](docs/cs336_assignment1_basics.pdf#page=1)及 [AGENTS.md](AGENTS.md)。
+沿用 [Stanford 官方起始版本](https://github.com/stanford-cs336/assignment1-basics/tree/a158843b20107949f1a8d7df1b05cd33b9166712) 和 [MIT 许可证](LICENSE)。官方测试用例和参考快照保持原样。课程要求见[讲义第 1–2 页](docs/cs336_assignment1_basics.pdf#page=1)及 [AGENTS.md](AGENTS.md)。
+
+| 代码变更 | 对应内容 |
+| --- | --- |
+| 新增 [bpe.py](cs336_basics/bpe.py) | 第 03 题，预分词、字节对计数和合并规则训练 |
+| 新增 [tokenizer.py](cs336_basics/tokenizer.py) | 第 06 题，编码、流式编码、解码与词表读写 |
+| 新增 [transformer.py](cs336_basics/transformer.py) | 第 08–17 题，基础层、RoPE、因果多头注意力、Transformer 块与语言模型 |
+| 修改 [adapters.py](tests/adapters.py) | 将分词器和模型接入官方测试 |
