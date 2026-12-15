@@ -6,11 +6,11 @@
 
 ## 进度与目录
 
-已实现字节级 BPE 分词器、Transformer 语言模型、交叉熵、AdamW、预热与余弦退火、全局梯度裁剪。相关的 46 项官方测试中，45 项通过，1 项预期失败但实际通过（`test_encode_memory_usage`）。数据加载、检查点、完整训练流程与语料实验尚未完成。
+已实现字节级 BPE 分词器、Transformer 语言模型、损失与优化、数据加载、检查点、训练循环和文本生成。全部 48 项官方测试中，47 项通过，1 项预期失败但实际通过（`test_encode_memory_usage`）。第六章另有 5 项自编测试通过。已用 TinyStories 小样本验证断点续训和文本生成。
 
 | 目录 | 内容 |
 | --- | --- |
-| [cs336_basics/](cs336_basics/) | BPE 训练、分词器、Transformer 语言模型、损失与优化 |
+| [cs336_basics/](cs336_basics/) | 分词器、语言模型、优化器、训练和文本生成入口 |
 | [tests/](tests/) | 官方测试、[适配器](tests/adapters.py)、测试样本和参考快照 |
 | [docs/](docs/) | 讲义、逐题要求与上游版本记录 |
 
@@ -27,10 +27,36 @@ git -c core.autocrlf=false restore --source=a158843b20107949f1a8d7df1b05cd33b916
 
 ```sh
 uv sync --frozen
-uv run --frozen pytest -q tests/test_train_bpe.py tests/test_tokenizer.py tests/test_model.py tests/test_nn_utils.py tests/test_optimizer.py
+uv run --frozen pytest -q -rxX
 ```
 
-以上命令只运行已实现模块的测试。使用 `uv run --frozen pytest -q` 可运行全部 48 项测试，尚未实现的接口会抛出 `NotImplementedError`。
+以上命令同时运行官方测试和第六章自编测试。仅运行官方测试时追加 `--ignore=tests/test_decoding.py`。仅验证文本生成时使用 `uv run --frozen pytest -q tests/test_decoding.py`。
+
+## 训练与恢复
+
+训练集与验证集应使用相同的分词器，分别保存为一维整数数组（`.npy`）或无文件头的小端 uint16 数据（`.bin`）。每个文件至少需要 `context_length + 1` 个 token。以下示例使用词表大小为 512 的小模型，其他词表需调整 `--vocab-size`。
+
+```sh
+uv run --frozen python -m cs336_basics.train \
+  --train-data data/train.npy --val-data data/val.bin --checkpoint checkpoints/demo.pt \
+  --vocab-size 512 --context-length 32 --d-model 64 --d-ff 192 --num-layers 2 --num-heads 4 \
+  --batch-size 8 --steps 60 --warmup-iters 5 --cosine-iters 60 --max-lr 0.003 --min-lr 0.0003 \
+  --eval-every 10 --eval-batches 5 --save-every 15 --seed 336 --device cpu
+```
+
+脚本在检查点旁写入 `demo.pt.jsonl`，记录配置、步数、累计 token 数、耗时、学习率、训练损失、验证损失和困惑度。中断后在原命令末尾加 `--resume`，从最近一次成功保存的检查点继续。`--steps` 表示目标总步数，`--cosine-iters` 表示退火截止步。新实验请换用新路径。完整参数见 `python -m cs336_basics.train --help`。
+
+## 文本生成
+
+使用训练时同一分词器通过 `Tokenizer.save` 保存的词表与合并表。即使词表大小相同，不同分词器的 token ID 也可能对应不同字节。
+
+```sh
+uv run --frozen python -m cs336_basics.decoding \
+  --checkpoint checkpoints/demo.pt --vocab data/vocab.json --merges data/merges.json \
+  --prompt "Once upon a time" --max-new-tokens 64 --temperature 0.8 --top-p 0.9 --seed 336
+```
+
+程序从检查点读取模型结构，只用最近一个上下文窗口预测下一个 token。温度为 0 时采用贪心解码，`--top-p 1` 保留完整分布。生成到 `<|endoftext|>` 或达到新增 token 上限即停止。标准输出显示提示和续写，标准错误输出采样数量与停止原因。计数包含采样到的结束标记，正文省略该标记。
 
 <details>
 <summary>正式训练数据 · TinyStories 和 OpenWebText</summary>
@@ -64,4 +90,8 @@ cd ..
 | 新增 [tokenizer.py](cs336_basics/tokenizer.py) | 第 06 题，编码、流式编码、解码与词表读写 |
 | 新增 [transformer.py](cs336_basics/transformer.py) | 第 08–17 题，基础层、RoPE、因果多头注意力、Transformer 块与语言模型 |
 | 新增 [optimization.py](cs336_basics/optimization.py) | 第 19、21、23、24 题，交叉熵、AdamW、学习率调度与梯度裁剪 |
-| 修改 [adapters.py](tests/adapters.py) | 将分词器、模型、损失与优化器接入官方测试 |
+| 新增 [training.py](cs336_basics/training.py) | 第 25–26 题，内存映射、随机采样、检查点保存与恢复 |
+| 新增 [train.py](cs336_basics/train.py) | 第 27 题，训练、定期验证、指标记录与断点续训 |
+| 新增 [decoding.py](cs336_basics/decoding.py) | 第 28 题，载入模型、温度缩放、Top-p 采样与文本生成 |
+| 新增 [test_decoding.py](tests/test_decoding.py) | 第 28 题的独立测试，覆盖采样分布、上下文窗口与停止条件 |
+| 修改 [adapters.py](tests/adapters.py) | 将分词器、模型、优化器、数据加载和检查点接入官方测试 |

@@ -156,19 +156,19 @@
 
 ## 第 5 章　训练流程
 
-- [ ] **25 · `data_loading`**　[第 34–35 页](cs336_assignment1_basics.pdf#page=34) · 2 分
+- [x] **25 · `data_loading`**　[第 34–35 页](cs336_assignment1_basics.pdf#page=34) · 2 分
 
   从数组采样模型输入与下一 token 目标。
 
   run_get_batch · test_data.py
 
-- [ ] **26 · `checkpointing`**　[第 36 页](cs336_assignment1_basics.pdf#page=36) · 1 分
+- [x] **26 · `checkpointing`**　[第 36 页](cs336_assignment1_basics.pdf#page=36) · 1 分
 
   保存和恢复模型、优化器及迭代步数。
 
   run_save_checkpoint、run_load_checkpoint · test_serialization.py
 
-- [ ] **27 · `training_together`**　[第 36–37 页](cs336_assignment1_basics.pdf#page=36) · 4 分
+- [x] **27 · `training_together`**　[第 36–37 页](cs336_assignment1_basics.pdf#page=36) · 4 分
 
   提供可配置训练入口，支持大数组映射、检查点和定期验证。
 
@@ -176,7 +176,7 @@
 
 ## 第 6 章　文本生成
 
-- [ ] **28 · `decoding`**　[第 38 页](cs336_assignment1_basics.pdf#page=38) · 3 分
+- [x] **28 · `decoding`**　[第 38 页](cs336_assignment1_basics.pdf#page=38) · 3 分
 
   实现按提示生成文本，支持终止标记、最大长度、温度和 top-p。
 
