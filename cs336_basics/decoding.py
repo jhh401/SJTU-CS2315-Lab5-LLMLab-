@@ -79,7 +79,8 @@ def load_model(checkpoint: Path, device: str) -> TransformerLM:
     state = torch.load(checkpoint, map_location="cpu", weights_only=True)
     config = state["metadata"]["config"]
     keys = ("vocab_size", "context_length", "d_model", "num_layers", "num_heads", "d_ff", "rope_theta")
-    model = TransformerLM(**{name: config[name] for name in keys}, device=device)
+    variants = ("norm", "use_rope", "ffn", "tie_embeddings")
+    model = TransformerLM(**{name: config[name] for name in (*keys, *variants) if name in config}, device=device)
     model.load_state_dict(state["model"])
     return model.eval()
 

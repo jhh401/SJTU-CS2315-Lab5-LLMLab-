@@ -101,6 +101,13 @@ def train_bpe(
         blocks = iter(lambda: corpus.read(1 << 20), "")
         counts = Counter(word for word, special in split_text(blocks, specials) if not special)
 
+    return _learn_merges(counts, vocab, vocab_size)
+
+
+def _learn_merges(
+    counts: Counter[str], vocab: dict[int, bytes], vocab_size: int
+) -> tuple[dict[int, bytes], list[Pair]]:
+    merges: list[Pair] = []
     # Each distinct word is stored once. The inverted index contains word IDs,
     # while the frequency table also counts repeated pairs within each word.
     words = [[BYTE_TOKENS[b] for b in word.encode("utf-8")] for word in counts]

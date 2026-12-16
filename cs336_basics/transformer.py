@@ -60,6 +60,18 @@ class SwiGLU(nn.Module):
         return self.w2(silu(self.w1(x)) * self.w3(x))
 
 
+class SiLUFeedForward(nn.Module):
+    """Ungated comparison for SwiGLU. Use four times the model width."""
+
+    def __init__(self, d_model: int, device=None, dtype=None):
+        super().__init__()
+        self.w1 = Linear(d_model, 4 * d_model, device=device, dtype=dtype)
+        self.w2 = Linear(4 * d_model, d_model, device=device, dtype=dtype)
+
+    def forward(self, x: Tensor) -> Tensor:
+        return self.w2(silu(self.w1(x)))
+
+
 class RotaryPositionalEmbedding(nn.Module):
     """Rotate adjacent feature pairs by position-dependent angles."""
 
@@ -137,15 +149,37 @@ class MultiHeadSelfAttention(nn.Module):
 
 class TransformerBlock(nn.Module):
     def __init__(
-        self, d_model: int, num_heads: int, d_ff: int, rope: RotaryPositionalEmbedding, device=None, dtype=None
+        self,
+        d_model: int,
+        num_heads: int,
+        d_ff: int,
+        rope: RotaryPositionalEmbedding | None,
+        device=None,
+        dtype=None,
+        *,
+        norm: str = "pre",
+        ffn: str = "swiglu",
     ):
         super().__init__()
-        self.ln1 = RMSNorm(d_model, device=device, dtype=dtype)
+        if norm not in ("pre", "post", "none") or ffn not in ("swiglu", "silu"):
+            raise ValueError("Invalid normalization or feed-forward variant")
+        self.norm = norm
+        self.ln1 = RMSNorm(d_model, device=device, dtype=dtype) if norm != "none" else None
         self.attn = MultiHeadSelfAttention(d_model, num_heads, rope, device=device, dtype=dtype)
-        self.ln2 = RMSNorm(d_model, device=device, dtype=dtype)
-        self.ffn = SwiGLU(d_model, d_ff, device=device, dtype=dtype)
+        self.ln2 = RMSNorm(d_model, device=device, dtype=dtype) if norm != "none" else None
+        self.ffn = (
+            SwiGLU(d_model, d_ff, device=device, dtype=dtype)
+            if ffn == "swiglu"
+            else SiLUFeedForward(d_model, device=device, dtype=dtype)
+        )
 
     def forward(self, x: Tensor) -> Tensor:
+        if self.ln1 is None or self.ln2 is None:
+            x = x + self.attn(x)
+            return x + self.ffn(x)
+        if self.norm == "post":
+            x = self.ln1(x + self.attn(x))
+            return self.ln2(x + self.ffn(x))
         x = x + self.attn(self.ln1(x))
         return x + self.ffn(self.ln2(x))
 
@@ -164,6 +198,11 @@ class TransformerLM(nn.Module):
         rope_theta: float = 10000.0,
         device=None,
         dtype=None,
+        *,
+        norm: str = "pre",
+        use_rope: bool = True,
+        ffn: str = "swiglu",
+        tie_embeddings: bool = False,
     ):
         super().__init__()
         if num_heads <= 0 or d_model % num_heads:
@@ -171,12 +210,20 @@ class TransformerLM(nn.Module):
         self.context_length = context_length
         self.token_embeddings = Embedding(vocab_size, d_model, device=device, dtype=dtype)
         # All layers use the same fixed table, but have independent learned weights.
-        rope = RotaryPositionalEmbedding(rope_theta, d_model // num_heads, context_length, device=device)
-        self.layers = nn.ModuleList(
-            TransformerBlock(d_model, num_heads, d_ff, rope, device=device, dtype=dtype) for _ in range(num_layers)
+        rope = (
+            RotaryPositionalEmbedding(rope_theta, d_model // num_heads, context_length, device=device)
+            if use_rope
+            else None
         )
-        self.ln_final = RMSNorm(d_model, device=device, dtype=dtype)
+        self.layers = nn.ModuleList(
+            TransformerBlock(d_model, num_heads, d_ff, rope, device=device, dtype=dtype, norm=norm, ffn=ffn)
+            for _ in range(num_layers)
+        )
+        self.ln_final = RMSNorm(d_model, device=device, dtype=dtype) if norm != "none" else None
         self.lm_head = Linear(d_model, vocab_size, device=device, dtype=dtype)
+        if tie_embeddings:
+            # Reuse the smaller output initialization, avoiding unit-scale tied logits.
+            self.token_embeddings.weight = self.lm_head.weight
 
     def forward(self, token_ids: Tensor) -> Tensor:
         if token_ids.size(-1) > self.context_length:
@@ -184,4 +231,4 @@ class TransformerLM(nn.Module):
         x = self.token_embeddings(token_ids)
         for layer in self.layers:
             x = layer(x)
-        return self.lm_head(self.ln_final(x))
+        return self.lm_head(self.ln_final(x) if self.ln_final is not None else x)
